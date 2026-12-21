@@ -1,6 +1,8 @@
-# InsightFlow AI – Predictive Business Intelligence Engine
+# Laxmi InsightFlow AI – Predictive Business Intelligence Engine
 
-**InsightFlow AI** is a multi-tenant Predictive Business Intelligence platform built for **retail shops, wholesale distributors, and SMEs**. It transforms raw POS/ERP sales spreadsheets into cleaned SQL star-schema warehouses, ML demand forecasts with backtest reliability metrics, multi-signal anomaly alerts, grounded AI executive reports, and Power BI-ready integrations.
+🌐 **Live App:** [https://laxmi-insightflow-ai.onrender.com](https://laxmi-insightflow-ai.onrender.com)
+
+**Laxmi InsightFlow AI** is a multi-tenant Predictive Business Intelligence platform built for **retail shops, wholesale distributors, and SMEs**. It transforms raw POS/ERP sales spreadsheets and manual daily entries into cleaned SQL star-schema warehouses, Profit & Loss breakdowns, ML demand forecasts with backtest reliability metrics, plain-English sales & stock alerts, staff attendance & salary payroll tracking, grounded AI executive reports, and Power BI-ready integrations.
 
 ## Architecture
 
