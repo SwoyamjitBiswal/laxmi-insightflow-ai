@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model & Architecture
+// ===============================================================
+//
+// Project: Laxmi InsightFlow AI
+//
+// Architecture:
+//   - All Cloud Firestore reads and writes happen strictly on the trusted
+//     Python FastAPI backend using `firebase-admin` / Google Cloud
+//     Application Default Credentials (which bypass client Security Rules).
+//   - The React SPA client NEVER accesses Cloud Firestore directly via any
+//     Firebase Client SDK; all client requests route through FastAPI `/api/*`.
+//
+// Server-Managed Collections (prefixed by FIREBASE_COLLECTION_PREFIX, default `laxmi_`):
+//   - {prefix}users: user accounts & credential hashes (PII) - doc ID: id
+//   - {prefix}sessions: active session tokens (sensitive) - doc ID: token
+//   - {prefix}user_settings: per-user preferences - doc ID: user_id
+//   - {prefix}datasets: uploaded/sample dataset metadata - doc ID: id
+//   - {prefix}dim_products: product dimension records - doc ID: dataset_id::sku
+//   - {prefix}fact_sales: transactional sales records - doc ID: id
+//   - {prefix}fact_forecasts: ML forecast outputs - doc ID: id
+//   - {prefix}fact_anomalies: anomaly detection outputs - doc ID: id
+//   - {prefix}management_reports: generated executive reports - doc ID: id
+//   - {prefix}pipeline_runs: ETL/ML pipeline execution logs - doc ID: id
+//   - {prefix}employees: employee directory & compensation (PII) - doc ID: id
+//   - {prefix}employee_attendance: attendance logs - doc ID: id
+//   - {prefix}employee_advances: salary advance records - doc ID: id
+//   - {prefix}employee_salary_payments: payroll disbursement records - doc ID: id
+//
+// Security Posture:
+//   - Complete client-side lockdown (default deny). Every collection, document,
+//     and nested subcollection denies all client SDK read and write operations.
+//   - Compatible with `rules_version = '2'` (Firestore Standard & Enterprise).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny all client SDK reads (get, list) and writes (create, update, delete)
+    // across every collection, document, and subcollection by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
