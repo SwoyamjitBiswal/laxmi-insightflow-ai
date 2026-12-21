@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+@keyframes floatOrbA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(6vw, 4vh, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(-4vw, 7vh, 0) scale(0.95);
+  }
+}
+
+@keyframes floatOrbB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(-7vw, -5vh, 0) scale(1.1);
+  }
+  66% {
+    transform: translate3d(5vw, -3vh, 0) scale(0.94);
+  }
+}
+
+@keyframes floatOrbC {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4vw, -6vh, 0) scale(1.12);
+  }
+}
+
+.animate-orb-a {
+  animation: floatOrbA 22s ease-in-out infinite;
+}
+.animate-orb-b {
+  animation: floatOrbB 26s ease-in-out infinite;
+}
+.animate-orb-c {
+  animation: floatOrbC 18s ease-in-out infinite;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .print-report-surface {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+  .print-report-surface h1,
+  .print-report-surface h2,
+  .print-report-surface h3,
+  .print-report-surface strong {
+    color: #0f172a !important;
+  }
+  .print-report-surface p,
+  .print-report-surface li,
+  .print-report-surface td,
+  .print-report-surface th {
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+  }
+  .print-report-surface table {
+    page-break-inside: avoid;
+  }
+}
