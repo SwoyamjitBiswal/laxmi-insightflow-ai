@@ -6,9 +6,17 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      - key: INSIGHTFLOW_STORAGE_BACKEND
+        value: firebase
+      - key: FIREBASE_PROJECT_ID
+        value: laxmi-insightflow-ai
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
       - key: INSIGHTFLOW_AUTH_BACKEND
         value: sqlite
       - key: INSIGHTFLOW_COOKIE_SECURE
         value: "true"
+      - key: INSIGHTFLOW_CORS_ORIGINS
+        value: https://laxmi-insightflow-ai.web.app,https://laxmi-insightflow-ai.firebaseapp.com,https://laxmi-insightflow-ai.onrender.com
       - key: INSIGHTFLOW_LLM_PROVIDER
         value: auto
