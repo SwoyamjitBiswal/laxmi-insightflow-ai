@@ -47,6 +47,13 @@ SQL_TIMEOUT_SECONDS = float(os.getenv("INSIGHTFLOW_SQL_TIMEOUT_SECONDS", "2.5"))
 RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("INSIGHTFLOW_RATE_LIMIT_WINDOW", "60"))
 RATE_LIMIT_MAX_ATTEMPTS = int(os.getenv("INSIGHTFLOW_RATE_LIMIT_MAX_ATTEMPTS", "20"))
 
+# Storage & Auth Backends
+# INSIGHTFLOW_STORAGE_BACKEND: 'sqlite' (local disk) or 'firebase' (Cloud Firestore persistence, no Cloud SQL)
+STORAGE_BACKEND = os.getenv("INSIGHTFLOW_STORAGE_BACKEND", "sqlite").strip().lower()
+FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "").strip()
+FIREBASE_CREDENTIALS_JSON = os.getenv("FIREBASE_CREDENTIALS_JSON", "").strip()
+FIREBASE_COLLECTION_PREFIX = os.getenv("FIREBASE_COLLECTION_PREFIX", "laxmi_").strip()
+
 # Auth Credential Storage Backend ('sqlite' default, or 'mysql' for local MySQL)
 AUTH_BACKEND = os.getenv("INSIGHTFLOW_AUTH_BACKEND", "sqlite").strip().lower()
 MYSQL_HOST = os.getenv("INSIGHTFLOW_MYSQL_HOST", "127.0.0.1")

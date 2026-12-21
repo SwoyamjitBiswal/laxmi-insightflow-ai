@@ -256,12 +256,17 @@ def get_connection(db_path: str | None = None) -> sqlite3.Connection:
 
 
 @contextmanager
-def db_session(db_path: str | None = None) -> Iterator[sqlite3.Connection]:
+def db_session(db_path: str | None = None, sync_remote: bool = True) -> Iterator[sqlite3.Connection]:
     """Context manager yielding a committed/rolled-back SQLite connection."""
     conn = get_connection(db_path)
+    before_changes = conn.total_changes
     try:
         yield conn
         conn.commit()
+        if sync_remote and config.STORAGE_BACKEND == "firebase" and conn.total_changes > before_changes:
+            from .services.firebase_store import sync_from_sqlite
+
+            sync_from_sqlite(conn)
     except Exception:
         conn.rollback()
         raise
@@ -276,14 +281,18 @@ def _ensure_column(conn: sqlite3.Connection, table: str, column: str, definition
 
 
 def init_db(db_path: str | None = None) -> None:
-    """Initialize all analytical & auth tables and migrate any existing columns safely."""
-    with db_session(db_path) as conn:
+    """Initialize all analytical & auth tables, migrate columns, and hydrate Firebase if enabled."""
+    with db_session(db_path, sync_remote=False) as conn:
         conn.executescript(SCHEMA_SQL)
         _ensure_column(conn, "datasets", "owner_user_id", "TEXT NOT NULL DEFAULT 'usr-demo'")
         _ensure_column(conn, "fact_forecasts", "wmape", "REAL NOT NULL DEFAULT 0.0")
         _ensure_column(conn, "fact_anomalies", "status", "TEXT NOT NULL DEFAULT 'open'")
         _ensure_column(conn, "fact_anomalies", "resolution_note", "TEXT NOT NULL DEFAULT ''")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_datasets_owner ON datasets(owner_user_id)")
+        if config.STORAGE_BACKEND == "firebase":
+            from .services.firebase_store import restore_to_sqlite
+
+            restore_to_sqlite(conn)
 
 
 def execute_readonly_sql(

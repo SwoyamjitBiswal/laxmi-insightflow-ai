@@ -338,6 +338,7 @@ def _build_health_payload() -> tuple[int, dict[str, Any]]:
         "status": "ok" if healthy else "degraded",
         "service": "Laxmi InsightFlow AI",
         "version": "2.0.0",
+        "storage_backend": config.STORAGE_BACKEND,
         "auth_backend": config.AUTH_BACKEND,
         "checks": checks,
         "datasets": ds_count,

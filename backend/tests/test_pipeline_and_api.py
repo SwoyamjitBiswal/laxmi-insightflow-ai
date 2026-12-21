@@ -640,3 +640,158 @@ def test_employee_crud_attendance_advances_salary_and_isolation(client: AsgiClie
         == 404
     )
     assert client.delete(f"/api/employees/{emp_id}", headers=hdr2).status_code == 404
+
+
+def test_firebase_firestore_sync_and_cold_start_restore(tmp_path):
+    from app.services import employees as emp_svc
+    from app.services import firebase_store, sales_crud
+
+    class _FakeDocSnap:
+        def __init__(self, doc_id: str, data: dict):
+            self.id = doc_id
+            self._data = data
+
+        def to_dict(self):
+            return dict(self._data)
+
+    class _FakeDocRef:
+        def __init__(self, store: dict, doc_id: str):
+            self._store = store
+            self.id = doc_id
+
+    class _FakeCollection:
+        def __init__(self, store: dict):
+            self._store = store
+
+        def document(self, doc_id: str):
+            return _FakeDocRef(self._store, doc_id)
+
+        def stream(self):
+            return [_FakeDocSnap(k, v) for k, v in self._store.items()]
+
+    class _FakeBatch:
+        def __init__(self):
+            self._ops = []
+
+        def set(self, ref: _FakeDocRef, payload: dict):
+            self._ops.append(("set", ref, dict(payload)))
+
+        def delete(self, ref: _FakeDocRef):
+            self._ops.append(("delete", ref, None))
+
+        def commit(self):
+            for kind, ref, payload in self._ops:
+                if kind == "set":
+                    ref._store[ref.id] = payload
+                else:
+                    ref._store.pop(ref.id, None)
+
+    class _FakeFirestoreClient:
+        def __init__(self):
+            self.collections: dict[str, dict[str, dict]] = {}
+
+        def collection(self, name: str):
+            bucket = self.collections.setdefault(name, {})
+            return _FakeCollection(bucket)
+
+        def batch(self):
+            return _FakeBatch()
+
+    fake_fs = _FakeFirestoreClient()
+    orig_storage = config.STORAGE_BACKEND
+    orig_auth = config.AUTH_BACKEND
+    orig_cfg_db = config.DB_PATH
+    orig_db = db.DB_PATH
+
+    db1 = tmp_path / "container_one.db"
+    db2 = tmp_path / "container_two_restarted.db"
+
+    try:
+        config.STORAGE_BACKEND = "firebase"
+        config.AUTH_BACKEND = "sqlite"
+        firebase_store.set_firestore_client_for_tests(fake_fs)
+
+        config.DB_PATH = db1
+        db.DB_PATH = db1
+        db.init_db()
+
+        user = auth.create_user(
+            full_name="Firebase Shop",
+            email="fbshop@example.com",
+            company_name="Laxmi Cloud Store",
+            business_type="Retail Shop",
+            password="Password123!",
+            currency_symbol="₹",
+        )
+        tok = auth.create_session(user["id"])
+
+        created_sale = sales_crud.create_sales_entry(
+            user_id=user["id"],
+            payload={
+                "sale_date": "2026-05-01",
+                "product_name": "Ghee 1L Jar",
+                "category": "Dairy",
+                "units_sold": 8,
+                "unit_price": 650,
+                "unit_cost": 520,
+                "stock_on_hand": 25,
+            },
+        )
+        emp1 = emp_svc.create_employee(
+            user["id"],
+            {"full_name": "Suresh", "phone": "9998887776", "monthly_salary": 18000},
+        )["employee"]
+        emp2 = emp_svc.create_employee(
+            user["id"],
+            {"full_name": "Temp Helper", "phone": "9998880000", "monthly_salary": 10000},
+        )["employee"]
+        emp_svc.set_attendance(user["id"], emp1["id"], "2026-05-01", "present")
+        emp_svc.record_advance(user["id"], emp1["id"], "2026-05-02", 1500, "Travel")
+        emp_svc.delete_employee(user["id"], emp2["id"])
+
+        # Confirm Firestore reflects exact live state (including deletion of emp2)
+        assert len(fake_fs.collections["laxmi_users"]) == 1
+        assert len(fake_fs.collections["laxmi_fact_sales"]) == 1
+        assert list(fake_fs.collections["laxmi_employees"].keys()) == [emp1["id"]]
+
+        # Simulate cold container restart onto brand-new empty SQLite db2
+        firebase_store.reset_sync_cache()
+        config.DB_PATH = db2
+        db.DB_PATH = db2
+        db.init_db()
+
+        restored_user = auth.get_user_by_token(tok)
+        assert restored_user is not None
+        assert restored_user["email"] == "fbshop@example.com"
+
+        listed_sales = sales_crud.list_sales_entries(created_sale["dataset_id"])
+        assert listed_sales["total_count"] == 1
+        assert listed_sales["rows"][0]["product_name"] == "Ghee 1L Jar"
+
+        payroll = emp_svc.list_employees_and_payroll(user["id"], pay_month="2026-05", att_date="2026-05-01")
+        assert len(payroll["employees"]) == 1
+        assert payroll["employees"][0]["full_name"] == "Suresh"
+        assert payroll["employees"][0]["advance_taken"] == 1500.0
+        assert payroll["employees"][0]["today_attendance"] == "present"
+
+        # Subsequent AUTOINCREMENT insert on restored DB succeeds without PK collision
+        second_sale = sales_crud.create_sales_entry(
+            user_id=user["id"],
+            payload={
+                "dataset_id": created_sale["dataset_id"],
+                "sale_date": "2026-05-02",
+                "product_name": "Milk 1L",
+                "category": "Dairy",
+                "units_sold": 20,
+                "unit_price": 60,
+                "unit_cost": 48,
+                "stock_on_hand": 50,
+            },
+        )
+        assert second_sale["row"]["id"] > created_sale["row"]["id"]
+    finally:
+        firebase_store.set_firestore_client_for_tests(None)
+        config.STORAGE_BACKEND = orig_storage
+        config.AUTH_BACKEND = orig_auth
+        config.DB_PATH = orig_cfg_db
+        db.DB_PATH = orig_db

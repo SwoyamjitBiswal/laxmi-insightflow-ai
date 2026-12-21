@@ -57,6 +57,9 @@ See [`.env.example`](.env.example) for a ready-to-copy template:
 | `INSIGHTFLOW_RATE_LIMIT_WINDOW` | `60` | Auth rate-limit window (seconds) |
 | `INSIGHTFLOW_RATE_LIMIT_MAX_ATTEMPTS` | `20` | Max auth attempts per window |
 | `INSIGHTFLOW_LLM_PROVIDER` | `auto` | `auto`, `local`, `openai`, or `gemini` |
+| `INSIGHTFLOW_STORAGE_BACKEND` | `sqlite` | `sqlite` (local) or `firebase` (Cloud Firestore, no Cloud SQL) |
+| `FIREBASE_PROJECT_ID` | *(empty)* | Firebase project ID when using Firestore persistence |
+| `INSIGHTFLOW_AUTH_BACKEND` | `sqlite` | `sqlite` or `mysql` (for local MySQL auth storage) |
 | `OPENAI_API_KEY` | *(empty)* | Optional OpenAI API key |
 | `GEMINI_API_KEY` | *(empty)* | Optional Google Gemini API key |
 
@@ -86,6 +89,16 @@ cp .env.example .env
 docker compose up --build -d
 ```
 The multi-stage `Dockerfile` builds `frontend/dist` in Node 22 Alpine, runs FastAPI + Uvicorn as a non-root user on port `8000`, persists SQLite data in `./backend/data`, and monitors `GET /health`.
+
+## Firebase Hosting + Cloud Firestore (Zero Cloud SQL)
+
+1. Copy `.firebaserc.example` to `.firebaserc` and set your Firebase project ID.
+2. Build the frontend (`cd frontend && npm run build`).
+3. Deploy the backend container to Cloud Run (`serviceId: laxmi-insightflow-ai`, `region: asia-south1`) with:
+   - `INSIGHTFLOW_STORAGE_BACKEND=firebase`
+   - `INSIGHTFLOW_AUTH_BACKEND=sqlite` *(persisted automatically in Firebase Firestore)*
+   - `INSIGHTFLOW_COOKIE_SECURE=true`
+4. Deploy Firebase Hosting (`firebase deploy --only hosting`) using [`firebase.json`](firebase.json), which serves `frontend/dist` and routes `/api/**` + `/health` to Cloud Run.
 
 ## Power BI Desktop Setup
 
