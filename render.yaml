@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: laxmi-insightflow-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: INSIGHTFLOW_AUTH_BACKEND
+        value: sqlite
+      - key: INSIGHTFLOW_COOKIE_SECURE
+        value: "true"
+      - key: INSIGHTFLOW_LLM_PROVIDER
+        value: auto
