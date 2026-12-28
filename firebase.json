@@ -5,6 +5,7 @@
     "location": "asia-south1"
   },
   "hosting": {
+    "site": "laxmi-insightflow-ai",
     "public": "frontend/dist",
     "ignore": [
       "firebase.json",
