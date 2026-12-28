@@ -1,14 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * Full-screen HTML5 Canvas Paper Burn transition shown after valid Login or Sign Up.
- * Burns away a textured parchment/charred layer with glowing embers and rising sparks
- * before handing control cleanly to the authenticated dashboard.
+ * Renders a textured aged-parchment sheet that ignites at center with charred soot,
+ * roaring golden-orange flames, and rising embers as it burns away to reveal the dashboard.
  */
 export function PaperBurnOverlay({ active, onComplete }) {
   const canvasRef = useRef(null);
@@ -29,11 +24,6 @@ export function PaperBurnOverlay({ active, onComplete }) {
       }
     };
 
-    if (prefersReducedMotion()) {
-      const quickTimer = setTimeout(finish, 80);
-      return () => clearTimeout(quickTimer);
-    }
-
     const canvas = canvasRef.current;
     if (!canvas) {
       finish();
@@ -53,54 +43,54 @@ export function PaperBurnOverlay({ active, onComplete }) {
     const h = window.innerHeight;
     const cx = w * 0.5;
     const cy = h * 0.5;
-    const maxRadius = Math.hypot(cx, cy) * 1.28;
+    const maxRadius = Math.hypot(cx, cy) * 1.32;
 
-    // Precompute deterministic organic jagged perimeter offsets
-    const POINTS = 120;
+    const POINTS = 140;
     const noiseA = Array.from({ length: POINTS }, (_, i) =>
-      Math.sin(i * 0.7) * 0.08 + Math.cos(i * 1.9) * 0.05 + Math.sin(i * 3.7) * 0.03
+      Math.sin(i * 0.65) * 0.09 + Math.cos(i * 1.85) * 0.06 + Math.sin(i * 3.9) * 0.035
     );
 
     const sparks = [];
-    const durationMs = 950;
+    const durationMs = 1150;
     const startTime = performance.now();
     let rafId = 0;
 
     const drawFrame = (now) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / durationMs);
-      // Accelerate burn slightly after initial ignition
-      const eased = progress * progress * (3 - 2 * progress);
-      const baseRadius = 18 + eased * maxRadius;
+      // Slight ignition flash first (0..0.12), then rapid jagged burn expansion
+      const burnProgress = Math.max(0, (progress - 0.06) / 0.94);
+      const eased = burnProgress * burnProgress * (3 - 2 * burnProgress);
+      const baseRadius = 10 + eased * maxRadius;
 
       ctx.clearRect(0, 0, w, h);
 
-      // 1. Textured warm parchment / scorched paper sheet covering screen
+      // 1. Warm aged-parchment paper sheet covering the viewport
       ctx.save();
-      const bgGrad = ctx.createRadialGradient(cx, cy, Math.max(10, baseRadius * 0.5), cx, cy, maxRadius);
-      bgGrad.addColorStop(0, '#3a2414');
-      bgGrad.addColorStop(0.35, '#2b1d12');
-      bgGrad.addColorStop(0.75, '#1c1510');
-      bgGrad.addColorStop(1, '#0c0a09');
-      ctx.fillStyle = bgGrad;
+      const paperGrad = ctx.createRadialGradient(cx, cy, Math.max(12, baseRadius * 0.7), cx, cy, maxRadius);
+      paperGrad.addColorStop(0, '#ead8b8');
+      paperGrad.addColorStop(0.55, '#d6bc92');
+      paperGrad.addColorStop(0.88, '#a67f53');
+      paperGrad.addColorStop(1, '#5c3d24');
+      ctx.fillStyle = paperGrad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle paper fiber lines
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.045)';
+      // Subtle paper fiber grain & horizontal ledger lines
+      ctx.strokeStyle = 'rgba(92, 61, 36, 0.14)';
       ctx.lineWidth = 1;
-      for (let y = 0; y < h; y += 22) {
+      for (let y = 16; y < h; y += 26) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(w, y);
         ctx.stroke();
       }
 
-      // Compute jagged burn contour points
+      // Compute ragged organic burning edge points
       const pts = [];
       for (let i = 0; i < POINTS; i++) {
         const angle = (i / POINTS) * Math.PI * 2;
-        const wobble = 1 + noiseA[i] + Math.sin(elapsed * 0.015 + i * 0.9) * 0.028;
-        const r = Math.max(4, baseRadius * wobble);
+        const wobble = 1 + noiseA[i] + Math.sin(elapsed * 0.018 + i * 0.85) * 0.032;
+        const r = Math.max(6, baseRadius * wobble);
         pts.push({
           x: cx + Math.cos(angle) * r,
           y: cy + Math.sin(angle) * r,
@@ -119,49 +109,59 @@ export function PaperBurnOverlay({ active, onComplete }) {
         ctx.closePath();
       };
 
-      // 2. Charred dark soot halo outside the burning front
-      traceContour(1.06);
-      ctx.strokeStyle = 'rgba(12, 10, 9, 0.9)';
-      ctx.lineWidth = 28;
+      // 2. Outer toasted sepia ring & dark charred ash border
+      traceContour(1.09);
+      ctx.strokeStyle = 'rgba(120, 53, 15, 0.65)';
+      ctx.lineWidth = 44;
       ctx.stroke();
 
-      // 3. Burn out the expanding interior hole cleanly
+      traceContour(1.04);
+      ctx.strokeStyle = 'rgba(17, 12, 9, 0.96)';
+      ctx.lineWidth = 26;
+      ctx.stroke();
+
+      // 3. Burn through the interior hole to reveal the dark workspace underneath
       ctx.globalCompositeOperation = 'destination-out';
       traceContour(1.0);
       ctx.fillStyle = '#000';
       ctx.fill();
       ctx.restore();
 
-      // 4. Glowing ember + flame rim on the ragged edge
-      if (progress < 0.96) {
+      // 4. Multi-layer glowing flame rim around the jagged opening
+      if (progress < 0.97) {
         ctx.save();
-        traceContour(1.015);
-        ctx.strokeStyle = 'rgba(234, 88, 12, 0.85)';
-        ctx.lineWidth = 10;
+        traceContour(1.018);
+        ctx.strokeStyle = 'rgba(234, 88, 12, 0.92)';
+        ctx.lineWidth = 14;
         ctx.shadowColor = '#f97316';
-        ctx.shadowBlur = 22;
+        ctx.shadowBlur = 26;
+        ctx.stroke();
+
+        traceContour(1.005);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.98)';
+        ctx.lineWidth = 5;
+        ctx.shadowColor = '#fef08a';
+        ctx.shadowBlur = 16;
         ctx.stroke();
 
         traceContour(1.0);
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.95)';
-        ctx.lineWidth = 3.5;
-        ctx.shadowColor = '#fef08a';
-        ctx.shadowBlur = 12;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.restore();
       }
 
-      // 5. Emit & animate rising glowing fire sparks along the burn rim
-      if (progress < 0.85) {
-        for (let s = 0; s < 5; s++) {
+      // 5. Rising glowing embers & ash sparks
+      if (progress < 0.88) {
+        for (let s = 0; s < 8; s++) {
           const p = pts[Math.floor(Math.random() * POINTS)];
-          if (p.x >= -20 && p.x <= w + 20 && p.y >= -20 && p.y <= h + 20) {
+          if (p.x >= -30 && p.x <= w + 30 && p.y >= -30 && p.y <= h + 30) {
             sparks.push({
               x: p.x,
               y: p.y,
-              vx: (Math.random() - 0.5) * 90,
-              vy: -60 - Math.random() * 140,
-              size: 1.4 + Math.random() * 2.6,
+              vx: (Math.random() - 0.5) * 120,
+              vy: -80 - Math.random() * 180,
+              size: 1.8 + Math.random() * 3.2,
               life: 1.0,
             });
           }
@@ -172,13 +172,13 @@ export function PaperBurnOverlay({ active, onComplete }) {
         const sp = sparks[i];
         sp.x += sp.vx * 0.016;
         sp.y += sp.vy * 0.016;
-        sp.vy -= 2.2;
-        sp.life -= 0.032;
+        sp.vy -= 2.5;
+        sp.life -= 0.028;
         if (sp.life <= 0) {
           sparks.splice(i, 1);
           continue;
         }
-        ctx.fillStyle = sp.life > 0.5 ? `rgba(253, 224, 71, ${sp.life})` : `rgba(249, 115, 22, ${sp.life})`;
+        ctx.fillStyle = sp.life > 0.45 ? `rgba(254, 240, 138, ${sp.life})` : `rgba(249, 115, 22, ${sp.life})`;
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
         ctx.fill();
@@ -208,14 +208,14 @@ export function PaperBurnOverlay({ active, onComplete }) {
 
 /**
  * Full-screen HTML5 Canvas Glass Shatter transition when switching modules.
- * Draws a crisp spiderweb fracture flash and explodes polygons into tumbling glass shards
- * without ever blocking clicks on the newly mounted module.
+ * Flashes a frosted glass pane with bright spiderweb cracks, then explodes into
+ * glossy tumbling polygonal shards without blocking interaction.
  */
 export function GlassShatterOverlay({ triggerKey }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
-    if (!triggerKey || prefersReducedMotion()) return;
+    if (!triggerKey) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -227,16 +227,14 @@ export function GlassShatterOverlay({ triggerKey }) {
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Offset impact point near center-right (main workspace area)
     const ox = w * (w >= 768 ? 0.56 : 0.5) + (Math.random() - 0.5) * 80;
-    const oy = h * 0.42 + (Math.random() - 0.5) * 60;
-    const maxR = Math.hypot(w, h) * 0.72;
+    const oy = h * 0.44 + (Math.random() - 0.5) * 60;
+    const maxR = Math.hypot(w, h) * 0.78;
 
-    const SECTORS = 14;
+    const SECTORS = 16;
     const RINGS = 4;
-    const ringRadii = [0, maxR * 0.16, maxR * 0.36, maxR * 0.65, maxR * 1.15];
+    const ringRadii = [0, maxR * 0.14, maxR * 0.34, maxR * 0.64, maxR * 1.18];
 
-    // Build jittered polar grid vertices
     const vertices = [];
     for (let rIdx = 0; rIdx <= RINGS; rIdx++) {
       const row = [];
@@ -245,8 +243,8 @@ export function GlassShatterOverlay({ triggerKey }) {
           row.push({ x: ox, y: oy });
         } else {
           const baseAngle = (sIdx / SECTORS) * Math.PI * 2;
-          const jitterAngle = baseAngle + (Math.random() - 0.5) * ((Math.PI * 2) / SECTORS) * 0.42;
-          const jitterR = ringRadii[rIdx] * (0.86 + Math.random() * 0.28);
+          const jitterAngle = baseAngle + (Math.random() - 0.5) * ((Math.PI * 2) / SECTORS) * 0.45;
+          const jitterR = ringRadii[rIdx] * (0.84 + Math.random() * 0.32);
           row.push({
             x: ox + Math.cos(jitterAngle) * jitterR,
             y: oy + Math.sin(jitterAngle) * jitterR,
@@ -256,7 +254,6 @@ export function GlassShatterOverlay({ triggerKey }) {
       vertices.push(row);
     }
 
-    // Build shards from polar quads/triangles
     const shards = [];
     for (let rIdx = 0; rIdx < RINGS; rIdx++) {
       for (let sIdx = 0; sIdx < SECTORS; sIdx++) {
@@ -274,24 +271,24 @@ export function GlassShatterOverlay({ triggerKey }) {
         const dx = cx - ox;
         const dy = cy - oy;
         const dist = Math.max(12, Math.hypot(dx, dy));
-        const speed = 150 + (1 - Math.min(1, dist / maxR)) * 340 + Math.random() * 160;
+        const speed = 180 + (1 - Math.min(1, dist / maxR)) * 380 + Math.random() * 190;
 
         shards.push({
           cx,
           cy,
           local,
-          vx: (dx / dist) * speed + (Math.random() - 0.5) * 90,
-          vy: (dy / dist) * speed - 60 + (Math.random() - 0.5) * 80,
+          vx: (dx / dist) * speed + (Math.random() - 0.5) * 110,
+          vy: (dy / dist) * speed - 90 + (Math.random() - 0.5) * 90,
           rot: 0,
-          vRot: (Math.random() - 0.5) * 5.2,
-          tint: Math.random() > 0.45 ? 'rgba(186, 230, 253, ' : 'rgba(226, 232, 240, ',
-          highlight: Math.random() > 0.5,
+          vRot: (Math.random() - 0.5) * 6.2,
+          tint: Math.random() > 0.4 ? 'rgba(186, 230, 253, ' : 'rgba(241, 245, 249, ',
+          bright: Math.random() > 0.35,
         });
       }
     }
 
-    const crackDurationMs = 95;
-    const totalDurationMs = 680;
+    const crackDurationMs = 175;
+    const totalDurationMs = 880;
     const startTime = performance.now();
     let lastTime = startTime;
     let rafId = 0;
@@ -304,13 +301,26 @@ export function GlassShatterOverlay({ triggerKey }) {
       ctx.clearRect(0, 0, w, h);
 
       if (elapsed < crackDurationMs) {
-        // Phase 1: Crisp spiderweb impact fracture lines across translucent glass pane
-        const crackAlpha = 0.72 * (1 - (elapsed / crackDurationMs) * 0.25);
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.08)';
+        // Phase 1: Impact flash + frosted glass sheet + bright spiderweb fracture cracks
+        const t = elapsed / crackDurationMs;
+        ctx.fillStyle = `rgba(224, 242, 254, ${(0.24 - t * 0.06).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
 
-        ctx.strokeStyle = `rgba(224, 242, 254, ${crackAlpha})`;
-        ctx.lineWidth = 1.4;
+        // Starburst impact glow
+        const impactGrad = ctx.createRadialGradient(ox, oy, 2, ox, oy, 110);
+        impactGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        impactGrad.addColorStop(0.35, 'rgba(125, 211, 252, 0.55)');
+        impactGrad.addColorStop(1, 'rgba(125, 211, 252, 0)');
+        ctx.fillStyle = impactGrad;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 110, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 2.0;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
         for (const sh of shards) {
           ctx.beginPath();
           sh.local.forEach((pt, idx) => {
@@ -322,21 +332,22 @@ export function GlassShatterOverlay({ triggerKey }) {
           ctx.closePath();
           ctx.stroke();
         }
+        ctx.restore();
       } else {
-        // Phase 2: Flying, tumbling glass shards with specular shine & gravity
+        // Phase 2: Flying glossy glass shards with sharp white specular edges
         const flyProgress = Math.min(1, (elapsed - crackDurationMs) / (totalDurationMs - crackDurationMs));
         const alpha = Math.max(0, 1 - flyProgress * flyProgress);
 
         for (const sh of shards) {
           sh.cx += sh.vx * dt;
           sh.cy += sh.vy * dt;
-          sh.vy += 1450 * dt;
+          sh.vy += 1550 * dt;
           sh.rot += sh.vRot * dt;
 
           ctx.save();
           ctx.translate(sh.cx, sh.cy);
           ctx.rotate(sh.rot);
-          ctx.scale(1, Math.max(0.35, Math.abs(Math.cos(sh.rot * 1.4))));
+          ctx.scale(1, Math.max(0.32, Math.abs(Math.cos(sh.rot * 1.5))));
 
           ctx.beginPath();
           sh.local.forEach((pt, idx) => {
@@ -345,16 +356,13 @@ export function GlassShatterOverlay({ triggerKey }) {
           });
           ctx.closePath();
 
-          ctx.fillStyle = `${sh.tint}${(0.22 * alpha).toFixed(3)})`;
+          ctx.fillStyle = `${sh.tint}${(0.44 * alpha).toFixed(3)})`;
           ctx.fill();
 
-          if (sh.highlight) {
-            ctx.strokeStyle = `rgba(255, 255, 255, ${(0.65 * alpha).toFixed(3)})`;
-            ctx.lineWidth = 1.1;
-          } else {
-            ctx.strokeStyle = `rgba(125, 211, 252, ${(0.45 * alpha).toFixed(3)})`;
-            ctx.lineWidth = 0.9;
-          }
+          ctx.strokeStyle = sh.bright
+            ? `rgba(255, 255, 255, ${(0.9 * alpha).toFixed(3)})`
+            : `rgba(125, 211, 252, ${(0.72 * alpha).toFixed(3)})`;
+          ctx.lineWidth = 1.6;
           ctx.stroke();
           ctx.restore();
         }
