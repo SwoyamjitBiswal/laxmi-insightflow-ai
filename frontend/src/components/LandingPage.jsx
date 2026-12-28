@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, setStoredToken } from '../api';
+import { PaperBurnOverlay } from './TransitionEffects';
 
 const USER_GROUPS = [
   {
@@ -86,6 +87,8 @@ export default function LandingPage({ onAuthSuccess, liveBg = true, onToggleLive
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [burningOut, setBurningOut] = useState(false);
+  const [pendingUser, setPendingUser] = useState(null);
 
   // Form fields
   const [fullName, setFullName] = useState('');
@@ -121,7 +124,8 @@ export default function LandingPage({ onAuthSuccess, liveBg = true, onToggleLive
         res = await api.login({ email, password });
       }
       setStoredToken(res.token);
-      onAuthSuccess(res.user);
+      setPendingUser(res.user);
+      setBurningOut(true);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -131,6 +135,14 @@ export default function LandingPage({ onAuthSuccess, liveBg = true, onToggleLive
 
   return (
     <div className="min-h-screen relative z-10 text-slate-100 flex flex-col">
+      <PaperBurnOverlay
+        active={burningOut}
+        onComplete={() => {
+          if (pendingUser) {
+            onAuthSuccess(pendingUser);
+          }
+        }}
+      />
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/75 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between gap-4">
@@ -516,7 +528,7 @@ export default function LandingPage({ onAuthSuccess, liveBg = true, onToggleLive
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || burningOut}
                 className="w-full rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-500 hover:from-amber-200 hover:to-yellow-400 disabled:opacity-50 py-2.5 text-xs font-bold text-slate-950 transition cursor-pointer"
               >
                 {loading

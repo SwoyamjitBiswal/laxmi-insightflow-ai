@@ -22,6 +22,7 @@ import AnomaliesTab from './components/AnomaliesTab';
 import ReportsCopilotTab from './components/ReportsCopilotTab';
 import SqlPowerBiTab from './components/SqlPowerBiTab';
 import EmployeesTab from './components/EmployeesTab';
+import { GlassShatterOverlay } from './components/TransitionEffects';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Business Overview', icon: LayoutDashboard },
@@ -48,6 +49,7 @@ export default function App() {
   };
 
   const [activeTab, setActiveTab] = useState('overview');
+  const [shatterKey, setShatterKey] = useState(0);
   const [datasets, setDatasets] = useState([]);
   const [samplePresets, setSamplePresets] = useState([]);
   const [activeDatasetId, setActiveDatasetId] = useState('');
@@ -149,9 +151,15 @@ export default function App() {
     }
   };
 
+  const navigateToTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+    setShatterKey((k) => k + 1);
+    setActiveTab(nextTab);
+  };
+
   const handleDatasetActivated = async (newId) => {
     await refreshWorkspace(newId);
-    setActiveTab('overview');
+    navigateToTab('overview');
   };
 
   if (authChecking) {
@@ -178,6 +186,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen relative flex text-slate-100">
+      <GlassShatterOverlay triggerKey={shatterKey} />
       <LiveBackground enabled={liveBg} />
       {/* Sidebar */}
       <aside className="relative z-10 w-64 shrink-0 border-r border-slate-800/60 bg-slate-950/45 backdrop-blur-md hidden md:flex flex-col justify-between p-4 no-print">
@@ -201,7 +210,7 @@ export default function App() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveTab(item.id)}
+                  onClick={() => navigateToTab(item.id)}
                   className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition cursor-pointer ${
                     isActive
                       ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
@@ -264,7 +273,7 @@ export default function App() {
             {/* Mobile quick nav */}
             <select
               value={activeTab}
-              onChange={(e) => setActiveTab(e.target.value)}
+              onChange={(e) => navigateToTab(e.target.value)}
               className="md:hidden rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
             >
               {NAV_ITEMS.map((item) => (
@@ -339,7 +348,7 @@ export default function App() {
               dashboard={dashboard}
               loading={dashboardLoading}
               currency={currency}
-              onNavigate={setActiveTab}
+              onNavigate={navigateToTab}
               onNotify={notify}
               onLoadSample={handleLoadSampleQuick}
             />
@@ -370,7 +379,7 @@ export default function App() {
             ) : (
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-8 text-center space-y-3">
                 <p className="text-sm text-slate-300">No active dataset yet. Upload your sales CSV/Excel file to view ML forecasts.</p>
-                <button onClick={() => setActiveTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
+                <button onClick={() => navigateToTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
                   Go to Data Upload
                 </button>
               </div>
@@ -387,7 +396,7 @@ export default function App() {
             ) : (
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-8 text-center space-y-3">
                 <p className="text-sm text-slate-300">No active dataset yet. Upload your sales CSV/Excel file to scan for anomalies.</p>
-                <button onClick={() => setActiveTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
+                <button onClick={() => navigateToTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
                   Go to Data Upload
                 </button>
               </div>
@@ -406,7 +415,7 @@ export default function App() {
             ) : (
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-8 text-center space-y-3">
                 <p className="text-sm text-slate-300">No active dataset yet. Upload a dataset first to generate management reports or chat with AI Copilot.</p>
-                <button onClick={() => setActiveTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
+                <button onClick={() => navigateToTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
                   Go to Data Upload
                 </button>
               </div>
@@ -418,7 +427,7 @@ export default function App() {
             ) : (
               <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-8 text-center space-y-3">
                 <p className="text-sm text-slate-300">No active dataset yet. Upload a dataset first to query SQL or export Power BI star-schema files.</p>
-                <button onClick={() => setActiveTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
+                <button onClick={() => navigateToTab('upload')} className="rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 cursor-pointer">
                   Go to Data Upload
                 </button>
               </div>
